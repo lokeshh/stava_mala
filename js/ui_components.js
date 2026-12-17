@@ -53,14 +53,13 @@ const UI = {
 
       return t.trim();
     } else {
-      // Normal clean Sanskrit spacing: commas become a clean single space
+      // Normal clean Sanskrit spacing: preserve commas and standard punctuation
       let t = text.replace(/𑇈/gu, ' ');
-      t = t.replace(/[ \t]*,[ \t]*(?=\n|$)/gmu, '');
-      t = t.replace(/[ \t]*,[ \t]*/gu, ' ');
       t = t.replace(/[ \t]+/gu, ' ');
       t = t.replace(/[ \t]+([—–-])(\n|$)/gmu, '$1$2');
-      t = t.replace(/[ \t]+([;:?!])/gu, '$1');
-      t = t.replace(/([;:?!])[ \t]+/gu, '$1 ');
+      t = t.replace(/[ \t]+([,;:?!])/gu, '$1');
+      t = t.replace(/([,;:?!])(?![ \t\n]|$)/gu, '$1 ');
+      t = t.replace(/([,;:?!])[ \t]+/gu, '$1 ');
 
       // Remove space before dandas (॥ and ।)
       t = t.replace(/[ \t\u00A0]+(॥|।।|[।])/gu, '$1');
@@ -171,7 +170,7 @@ const UI = {
 
     // 2.5 Support explicit pratīka markings directly in the text:
     // <pr>word</pr>, <strong>word</strong>, <b>word</b>, or **word** (with optional trailing hyphen)
-    const explicitRegex = /(?:\*\*|&lt;pr(?:\s+[^>]*)?&gt;|&lt;strong(?:\s+class="[^"]*")?&gt;|&lt;b&gt;|<pr>|<strong>|<b>)([\s\S]+?)(?:\*\*|&lt;\/pr&gt;|&lt;\/strong&gt;|&lt;\/b&gt;|<\/pr>|<\/strong>|<\/b>)([;:?!]?)[ \t\r\f\v𑇈]*(?:(?<![-—–])[-—–](?![-—–])[ \t\r\f\v𑇈]*)?/gu;
+    const explicitRegex = /(?:\*\*|&lt;pr(?:\s+[^>]*)?&gt;|&lt;strong(?:\s+class="[^"]*")?&gt;|&lt;b&gt;|<pr>|<strong>|<b>)([\s\S]+?)(?:\*\*|&lt;\/pr&gt;|&lt;\/strong&gt;|&lt;\/b&gt;|<\/pr>|<\/strong>|<\/b>)([,;:?!]?)[ \t\r\f\v𑇈]*(?:(?<![-—–])[-—–](?![-—–])[ \t\r\f\v𑇈]*)?/gu;
     t = t.replace(explicitRegex, (match, word, punct) => {
       const cleanWord = word.trim();
       const after = punct ? `${punct} ` : sepSpace;
@@ -184,7 +183,7 @@ const UI = {
       for (const pratika of sorted) {
         if (!pratika) continue;
         const escaped = pratika.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const pRegex = new RegExp(`(?<![<\\/\\w])(${escaped})([;:?!]?)[ \\t\\r\\f\\v𑇈]*(?:(?<![-—–])[-—–](?![-—–])[ \\t\\r\\f\\v𑇈]*)?`, 'gu');
+        const pRegex = new RegExp(`(?<![<\\/\\w])(${escaped})([,;:?!]?)[ \\t\\r\\f\\v𑇈]*(?:(?<![-—–])[-—–](?![-—–])[ \\t\\r\\f\\v𑇈]*)?`, 'gu');
         t = t.replace(pRegex, (m, word, punct) => {
           const after = punct ? `${punct} ` : sepSpace;
           return `<strong class="pratika-bold">${word}</strong>${after}`;
@@ -198,11 +197,11 @@ const UI = {
       return `<span class="commentary-quote">${inner.trim()}</span>`;
     });
 
-    // 3. Convert newlines to <br> and restore any escaped <br> tags
+    // 3. Clean trailing line whitespace and convert newlines to <br>
+    t = t.replace(/[ \t]+$/gmu, '');
     t = t.replace(/\n/g, '<br>');
     t = t.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
 
-    t = t.replace(/[ \t]+$/gmu, '');
     t = t.replace(/ {2,}/g, ' ');
 
     return UI.addSoftHyphens(t.trim());
