@@ -524,7 +524,7 @@ const UI = {
     html = html.replace(/\(([^()]*[\u0900-\u097F𑇈][^()]*)\)/gu, (match, inner) => {
       const formattedInner = inner.replace(
         /([\u0900-\u097F𑇈][\u0900-\u097F𑇈\s,।॥\-—–]*[\u0900-\u097F𑇈।॥]|[\u0900-\u097F𑇈])/gu,
-        '<span class="trans-sa sanskrit">$1</span>'
+        (deva) => `<span class="trans-sa sanskrit">${UI.addSoftHyphens(deva)}</span>`
       );
       return `<span class="trans-paren">(${formattedInner})</span>`;
     });
@@ -602,14 +602,6 @@ const UI = {
             ✕
           </button>
         </div>
-      </div>
-
-      <div class="translation-section-tabs" role="tablist" aria-label="Translated Section">
-        ${sectionMeta.filter(m => m.available).map(m => `
-          <button class="trans-tab-btn ${m.key === section ? 'active' : ''}" data-trans-tab="${m.key}" role="tab" aria-selected="${m.key === section}">
-            ${m.label}
-          </button>
-        `).join('')}
       </div>
 
       <div class="translation-panel-body" id="translation-panel-body">

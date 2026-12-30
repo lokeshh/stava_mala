@@ -300,7 +300,7 @@ class AppState {
     }
   }
 
-  openTranslation(section, paraIndex = 0, scrollOnMobile = false) {
+  openTranslation(section, paraIndex = 0) {
     const verse = this.textManager.getVerse(this.currentVerseOrder);
     if (!verse) return;
 
@@ -308,15 +308,6 @@ class AppState {
     this.activeTranslation = { section: resolvedSection, paraIndex };
     this.updateSourceHighlights();
     this.renderTranslationPanel();
-
-    if (scrollOnMobile && window.matchMedia && window.matchMedia('(max-width: 960px)').matches) {
-      const panelEl = document.getElementById('translation-panel');
-      if (!panelEl) return;
-      const targetEl = (resolvedSection === 'vivriti' && paraIndex > 0)
-        ? (panelEl.querySelector(`.translation-para[data-trans-para-index="${paraIndex}"]`) || panelEl)
-        : panelEl;
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   }
 
   closeTranslation() {
@@ -343,6 +334,7 @@ class AppState {
   renderTranslationPanel() {
     const mainEl = document.getElementById('main-content');
     const panelEl = document.getElementById('translation-panel');
+    const backdropEl = document.getElementById('translation-backdrop');
     if (!mainEl || !panelEl) return;
 
     const verse = this.textManager.getVerse(this.currentVerseOrder);
@@ -350,6 +342,7 @@ class AppState {
       mainEl.classList.remove('translation-open');
       panelEl.setAttribute('aria-hidden', 'true');
       panelEl.innerHTML = '';
+      if (backdropEl) backdropEl.classList.remove('open');
       return;
     }
 
@@ -362,9 +355,9 @@ class AppState {
     mainEl.classList.add('translation-open');
     panelEl.setAttribute('aria-hidden', 'false');
     panelEl.innerHTML = UI.renderTranslationPanel(verse, this.activeTranslation);
+    if (backdropEl) backdropEl.classList.add('open');
 
-    const isMobile = window.matchMedia && window.matchMedia('(max-width: 960px)').matches;
-    if (!isMobile && this.activeTranslation.section === 'vivriti') {
+    if (this.activeTranslation.section === 'vivriti') {
       const activePara = panelEl.querySelector(`.translation-para[data-trans-para-index="${this.activeTranslation.paraIndex}"]`);
       if (activePara) {
         activePara.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -482,7 +475,7 @@ class AppState {
         const section = target.dataset.transSection;
         if (!section) return;
         const paraIndex = parseInt(target.dataset.paraIndex || '0', 10);
-        this.openTranslation(section, isNaN(paraIndex) ? 0 : paraIndex, true);
+        this.openTranslation(section, isNaN(paraIndex) ? 0 : paraIndex);
       };
 
       verseArea.addEventListener('click', (e) => {
@@ -521,17 +514,17 @@ class AppState {
           }
           return;
         }
-        const tabBtn = e.target.closest('[data-trans-tab]');
-        if (tabBtn) {
-          this.openTranslation(tabBtn.dataset.transTab, 0);
-          return;
-        }
         const paraEl = e.target.closest('[data-trans-para-index]');
         if (paraEl) {
           const idx = parseInt(paraEl.dataset.transParaIndex || '0', 10);
           this.openTranslation('vivriti', isNaN(idx) ? 0 : idx);
         }
       });
+    }
+
+    const backdropEl = document.getElementById('translation-backdrop');
+    if (backdropEl) {
+      backdropEl.addEventListener('click', () => this.closeTranslation());
     }
 
     // Hash change event (Back/Forward browser buttons)

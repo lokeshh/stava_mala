@@ -607,45 +607,12 @@ h1, h2, h3, h4, h5 {
   flex-shrink: 0;
 }
 
-.translation-section-tabs {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.55rem 1rem;
-  background: var(--bg-primary);
-  border-bottom: 1px solid var(--border-subtle);
-  overflow-x: auto;
-  flex-shrink: 0;
-}
-
-.trans-tab-btn {
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-full);
-  padding: 0.25rem 0.7rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.trans-tab-btn:hover {
-  border-color: var(--border-accent);
-  color: var(--text-primary);
-}
-
-.trans-tab-btn.active {
-  background: var(--border-accent);
-  color: #fff;
-  border-color: var(--border-accent);
-}
-
 .translation-panel-body {
-  padding: 1.15rem 1.25rem 1.4rem;
+  padding: 1.15rem 1.35rem 1.4rem;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
+  min-width: 0;
 }
 
 .translation-section-heading {
@@ -673,6 +640,9 @@ h1, h2, h3, h4, h5 {
   font-size: var(--translation-font-size);
   line-height: 1.8;
   color: var(--text-primary);
+  overflow-wrap: break-word;
+  word-break: break-word;
+  padding-right: 0.25rem;
 }
 
 .translation-para {
@@ -680,11 +650,13 @@ h1, h2, h3, h4, h5 {
   font-size: var(--translation-font-size);
   line-height: 1.8;
   color: var(--text-primary);
-  padding: 0.6rem 0.8rem;
-  margin: 0 -0.8rem 0.65rem;
+  padding: 0.6rem 0.75rem;
+  margin: 0 0 0.65rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
   scroll-margin-top: 76px;
+  overflow-wrap: break-word;
+  word-break: break-word;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -710,6 +682,8 @@ h1, h2, h3, h4, h5 {
   font-size: 1.08em;
   color: var(--text-accent);
   font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .translation-empty {
@@ -719,6 +693,10 @@ h1, h2, h3, h4, h5 {
   padding: 1rem 0;
 }
 
+.translation-backdrop {
+  display: none;
+}
+
 @media (max-width: 960px) {
   .main-content.translation-open {
     max-width: 980px;
@@ -726,20 +704,44 @@ h1, h2, h3, h4, h5 {
 
   .main-content.translation-open .workspace-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
   }
 
   .translation-panel {
-    position: static;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
     top: auto;
     width: 100%;
-    max-height: none;
-    border-radius: var(--radius-lg);
-    scroll-margin-top: 76px;
+    max-width: 100vw;
+    max-height: 58vh;
+    max-height: 58dvh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-bottom: none;
+    z-index: 220;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.25);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .translation-panel-header {
+    padding: 0.85rem 1.25rem;
   }
 
   .translation-panel-body {
-    overflow-y: visible;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 1rem 1.35rem calc(1.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .translation-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.16);
+    z-index: 210;
   }
 }
 
