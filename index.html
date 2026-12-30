@@ -8,7 +8,7 @@
   <meta name="description"
     content="A single page application for reading and meditating upon Kashmir Shaiva Trika Stotra texts like Stavacintamani by Bhatta Narayana, featuring Siddhanta font, complete Anvaya, Padaccheda, and translations.">
   <link rel="icon" type="image/svg+xml" href="css/trishula.svg">
-  <link rel="stylesheet" href="css/style.css?v=5.1">
+  <link rel="stylesheet" href="css/style.css?v=5.3">
 </head>
 
 <body>
@@ -94,17 +94,29 @@
   </header>
 
   <!-- Main Application Body -->
-  <main class="main-content">
+  <main class="main-content" id="main-content">
 
-    <!-- Text Metadata Banner (Dynamic) -->
-    <div id="text-meta-container"></div>
+    <div class="workspace-grid" id="workspace-grid">
+      <!-- Left / Primary Sanskrit Column -->
+      <div class="sanskrit-column" id="sanskrit-column">
+        <!-- Text Metadata Banner (Dynamic) -->
+        <div id="text-meta-container"></div>
 
-    <!-- Sloka Display Area (One Sloka at a Time + ONLY Anvaya + Vivriti) -->
-    <div id="verse-display-area" style="display:flex; flex-direction:column; gap:1.25rem;">
-      <!-- Populated dynamically: Sloka (with Avataranika), Anvaya, Vivriti -->
+        <!-- Sloka Display Area (One Sloka at a Time + ONLY Anvaya + Vivriti) -->
+        <div id="verse-display-area" style="display:flex; flex-direction:column; gap:1.25rem;">
+          <!-- Populated dynamically: Sloka (with Avataranika), Anvaya, Vivriti -->
+        </div>
+      </div>
+
+      <!-- Right English Translation Panel (Appears when clicking any text) -->
+      <aside class="translation-panel" id="translation-panel" aria-label="English Translation" aria-hidden="true">
+        <!-- Populated dynamically by UI.renderTranslationPanel() -->
+      </aside>
     </div>
 
   </main>
+
+  <div class="translation-backdrop" id="translation-backdrop"></div>
 
   <!-- Footer -->
   <footer class="app-footer">
@@ -165,8 +177,8 @@
 
   <!-- Application Logic -->
   <script src="js/text_manager.js?v=5.1"></script>
-  <script src="js/ui_components.js?v=5.2"></script>
-  <script src="js/app.js?v=5.1"></script>
+  <script src="js/ui_components.js?v=5.3"></script>
+  <script src="js/app.js?v=5.3"></script>
 
 </body>
 

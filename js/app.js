@@ -26,6 +26,7 @@ class AppState {
     const savedSep = localStorage.getItem('trika_use_sharada_separator_v2');
     this.useSharadaSeparator = savedSep !== null ? (savedSep === 'true') : true;
     this.collapsedSections = JSON.parse(localStorage.getItem('trika_collapsed_sections') || '{}');
+    this.activeTranslation = null;
 
     this.init();
   }
@@ -96,6 +97,7 @@ class AppState {
     document.documentElement.style.setProperty('--vishayartha-font-size', `${(1.12 * this.fontScale).toFixed(2)}rem`);
     document.documentElement.style.setProperty('--avataranika-font-size', `${(1.08 * this.fontScale).toFixed(2)}rem`);
     document.documentElement.style.setProperty('--vivriti-font-size', `${(1.18 * this.fontScale).toFixed(2)}rem`);
+    document.documentElement.style.setProperty('--translation-font-size', `${(1.02 * this.fontScale).toFixed(2)}rem`);
     this.savePreferences();
   }
 
@@ -138,6 +140,9 @@ class AppState {
     if (order > total) order = total;
 
     this.currentVerseOrder = order;
+    if (this.activeTranslation) {
+      this.activeTranslation = { ...this.activeTranslation, paraIndex: 0 };
+    }
     this.savePreferences();
     this.updateHashRoute();
     this.render();
@@ -256,10 +261,12 @@ class AppState {
       : true;
 
     contentArea.innerHTML = `
-      ${UI.renderSlokaCard(verse, isBookmarked, this.useSharadaSeparator, isCommentaryCollapsed, isVishayarthaCollapsed)}
-      ${UI.renderAnvayaCard(verse, this.collapsedSections['anvaya'])}
-      ${UI.renderVivritiCard(verse, isCommentaryCollapsed, this.useSharadaSeparator)}
+      ${UI.renderSlokaCard(verse, isBookmarked, this.useSharadaSeparator, isCommentaryCollapsed, isVishayarthaCollapsed, this.activeTranslation)}
+      ${UI.renderAnvayaCard(verse, this.collapsedSections['anvaya'], this.activeTranslation)}
+      ${UI.renderVivritiCard(verse, isCommentaryCollapsed, this.useSharadaSeparator, this.activeTranslation)}
     `;
+
+    this.renderTranslationPanel();
 
     // Reattach inner card button events
     const btnBookmark = document.getElementById('btn-toggle-bookmark');
@@ -290,6 +297,71 @@ class AppState {
     const btnNext = document.getElementById('btn-next-sloka');
     if (btnNext) {
       btnNext.onclick = () => this.nextVerse();
+    }
+  }
+
+  openTranslation(section, paraIndex = 0) {
+    const verse = this.textManager.getVerse(this.currentVerseOrder);
+    if (!verse) return;
+
+    const resolvedSection = verse[section] ? section : 'sloka';
+    this.activeTranslation = { section: resolvedSection, paraIndex };
+    this.updateSourceHighlights();
+    this.renderTranslationPanel();
+  }
+
+  closeTranslation() {
+    this.activeTranslation = null;
+    this.updateSourceHighlights();
+    this.renderTranslationPanel();
+  }
+
+  updateSourceHighlights() {
+    document.querySelectorAll('.translatable-text.active-source-text').forEach(el => {
+      el.classList.remove('active-source-text');
+    });
+    if (!this.activeTranslation) return;
+    const { section, paraIndex } = this.activeTranslation;
+    if (section === 'vivriti') {
+      const el = document.querySelector(`.vivriti-para[data-para-index="${paraIndex}"]`);
+      if (el) el.classList.add('active-source-text');
+    } else {
+      const el = document.querySelector(`.translatable-text[data-trans-section="${section}"]`);
+      if (el) el.classList.add('active-source-text');
+    }
+  }
+
+  renderTranslationPanel() {
+    const mainEl = document.getElementById('main-content');
+    const panelEl = document.getElementById('translation-panel');
+    const backdropEl = document.getElementById('translation-backdrop');
+    if (!mainEl || !panelEl) return;
+
+    const verse = this.textManager.getVerse(this.currentVerseOrder);
+    if (!this.activeTranslation || !verse) {
+      mainEl.classList.remove('translation-open');
+      panelEl.setAttribute('aria-hidden', 'true');
+      panelEl.innerHTML = '';
+      if (backdropEl) backdropEl.classList.remove('open');
+      return;
+    }
+
+    // Fallback to sloka if active section is empty on this verse (e.g. missing avataranika)
+    if (!verse[this.activeTranslation.section]) {
+      this.activeTranslation = { section: 'sloka', paraIndex: 0 };
+      this.updateSourceHighlights();
+    }
+
+    mainEl.classList.add('translation-open');
+    panelEl.setAttribute('aria-hidden', 'false');
+    panelEl.innerHTML = UI.renderTranslationPanel(verse, this.activeTranslation);
+    if (backdropEl) backdropEl.classList.add('open');
+
+    if (this.activeTranslation.section === 'vivriti') {
+      const activePara = panelEl.querySelector(`.translation-para[data-trans-para-index="${this.activeTranslation.paraIndex}"]`);
+      if (activePara) {
+        activePara.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     }
   }
 
@@ -384,11 +456,81 @@ class AppState {
         case 'T':
           this.openTocModal();
           break;
-        case 'Escape':
-          this.closeAllModals();
+        case 'Escape': {
+          const openModal = document.querySelector('.modal-overlay.open');
+          if (openModal) {
+            this.closeAllModals();
+          } else if (this.activeTranslation) {
+            this.closeTranslation();
+          }
           break;
+        }
       }
     });
+
+    // Click any Sanskrit text section to open/update right-hand English translation panel
+    const verseArea = document.getElementById('verse-display-area');
+    if (verseArea) {
+      const handleActivateText = (target) => {
+        const section = target.dataset.transSection;
+        if (!section) return;
+        const paraIndex = parseInt(target.dataset.paraIndex || '0', 10);
+        this.openTranslation(section, isNaN(paraIndex) ? 0 : paraIndex);
+      };
+
+      verseArea.addEventListener('click', (e) => {
+        if (e.target.closest('button, a')) return;
+        const sel = window.getSelection();
+        if (sel && sel.toString().trim().length > 0) return;
+        const target = e.target.closest('.translatable-text');
+        if (target) handleActivateText(target);
+      });
+
+      verseArea.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const target = e.target.closest('.translatable-text');
+        if (!target) return;
+        e.preventDefault();
+        handleActivateText(target);
+      });
+    }
+
+    // Right translation panel interactions
+    const panelEl = document.getElementById('translation-panel');
+    if (panelEl) {
+      panelEl.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-close-translation')) {
+          this.closeTranslation();
+          return;
+        }
+        if (e.target.closest('#btn-copy-translation')) {
+          const verse = this.textManager.getVerse(this.currentVerseOrder);
+          const sec = this.activeTranslation ? this.activeTranslation.section : 'sloka';
+          const text = UI.getTranslationPlainText(verse, sec);
+          if (text) {
+            UI.copyToClipboard(text, 'English translation copied');
+          } else {
+            UI.showToast('No translation available to copy');
+          }
+          return;
+        }
+        const tabBtn = e.target.closest('[data-trans-tab]');
+        if (tabBtn) {
+          this.openTranslation(tabBtn.dataset.transTab, 0);
+          return;
+        }
+        const paraEl = e.target.closest('[data-trans-para-index]');
+        if (paraEl) {
+          const idx = parseInt(paraEl.dataset.transParaIndex || '0', 10);
+          this.openTranslation('vivriti', isNaN(idx) ? 0 : idx);
+        }
+      });
+    }
+
+    const backdropEl = document.getElementById('translation-backdrop');
+    if (backdropEl) {
+      backdropEl.addEventListener('click', () => this.closeTranslation());
+    }
 
     // Hash change event (Back/Forward browser buttons)
     window.addEventListener('hashchange', () => {

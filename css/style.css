@@ -50,6 +50,7 @@
   --vishayartha-font-size: 1.12rem;
   --avataranika-font-size: 1.08rem;
   --vivriti-font-size: 1.18rem;
+  --translation-font-size: 1.02rem;
 }
 
 /* Theme: Parchment (सात्त्विक - Exact Mokṣopāya Reader Light Cream Theme) */
@@ -481,6 +482,275 @@ h1, h2, h3, h4, h5 {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  transition: max-width 0.25s ease;
+}
+
+.main-content.translation-open {
+  max-width: 1420px;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.main-content.translation-open .workspace-grid {
+  grid-template-columns: minmax(0, 1.12fr) minmax(340px, 0.88fr);
+}
+
+.sanskrit-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Clickable Sanskrit Text Affordance */
+.translatable-text {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+  position: relative;
+}
+
+.translatable-text:hover {
+  background-color: rgba(180, 83, 9, 0.06);
+}
+
+.translatable-text.active-source-text {
+  background-color: rgba(180, 83, 9, 0.1);
+  box-shadow: inset 3px 0 0 var(--border-gold);
+}
+
+.sloka-text-box.translatable-text {
+  padding: 0.65rem 1rem;
+}
+
+.sloka-text-box.translatable-text.active-source-text {
+  box-shadow: 0 0 0 1px var(--border-gold);
+  background-color: rgba(180, 83, 9, 0.07);
+}
+
+.vivriti-para.translatable-text {
+  padding: 0.45rem 0.65rem;
+  margin-left: -0.65rem;
+  margin-right: -0.65rem;
+}
+
+.anvaya-content.translatable-text,
+.vishayartha-text.translatable-text,
+.avataranika-text.translatable-text {
+  padding: 0.35rem 0.55rem;
+  margin-left: -0.55rem;
+  margin-right: -0.55rem;
+}
+
+/* Right Translation Panel */
+.translation-panel {
+  display: none;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  position: sticky;
+  top: 74px;
+  max-height: calc(100vh - 94px);
+  overflow: hidden;
+}
+
+.main-content.translation-open .translation-panel {
+  display: flex;
+}
+
+.translation-panel-header {
+  padding: 0.85rem 1.15rem;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.translation-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.translation-panel-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-accent);
+}
+
+.translation-verse-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--badge-text, var(--text-accent));
+  background: var(--badge-bg, var(--bg-accent));
+  border: 1px solid var(--badge-border, var(--border-gold));
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--radius-full);
+}
+
+.translation-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.translation-section-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1rem;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.trans-tab-btn {
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.trans-tab-btn:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.trans-tab-btn.active {
+  background: var(--border-accent);
+  color: #fff;
+  border-color: var(--border-accent);
+}
+
+.translation-panel-body {
+  padding: 1.15rem 1.25rem 1.4rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.translation-section-heading {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.translation-section-heading .sanskrit-sub {
+  font-family: var(--font-sanskrit);
+  font-size: 0.95rem;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--text-gold);
+}
+
+.translation-prose {
+  font-family: var(--font-ui);
+  font-size: var(--translation-font-size);
+  line-height: 1.8;
+  color: var(--text-primary);
+}
+
+.translation-para {
+  font-family: var(--font-ui);
+  font-size: var(--translation-font-size);
+  line-height: 1.8;
+  color: var(--text-primary);
+  padding: 0.6rem 0.8rem;
+  margin: 0 -0.8rem 0.65rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.translation-para:last-child {
+  margin-bottom: 0;
+}
+
+.translation-para:hover {
+  background: var(--bg-secondary);
+}
+
+.translation-para.active-trans-para {
+  background: var(--bg-secondary);
+  box-shadow: inset 3px 0 0 var(--border-accent);
+}
+
+.trans-paren {
+  color: var(--text-secondary);
+}
+
+.trans-sa {
+  font-family: var(--font-sanskrit);
+  font-size: 1.08em;
+  color: var(--text-accent);
+  font-weight: 500;
+}
+
+.translation-empty {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.95rem;
+  padding: 1rem 0;
+}
+
+.translation-backdrop {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .main-content.translation-open {
+    max-width: 980px;
+  }
+
+  .main-content.translation-open .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .translation-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(92vw, 440px);
+    max-height: 100vh;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    z-index: 220;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .translation-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(2px);
+    z-index: 210;
+  }
 }
 
 /* Minimalist Text Header */

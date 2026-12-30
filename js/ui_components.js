@@ -390,13 +390,14 @@ const UI = {
   /**
    * Render Main Sloka Display Card (with optional Avataraṇikā)
    */
-  renderSlokaCard(verse, isBookmarked, useSharada = false, isCommentaryCollapsed = false, isVishayarthaCollapsed = true) {
+  renderSlokaCard(verse, isBookmarked, useSharada = false, isCommentaryCollapsed = false, isVishayarthaCollapsed = true, activeTranslation = null) {
     // Mūla Shloka necessarily uses the separator ALWAYS
     const slokaFormatted = UI.formatDevanagari(verse.sloka, true);
     const lines = slokaFormatted.split('\n');
     const avataranikaFormatted = verse.avataranika ? UI.formatCommentaryHTML(verse.avataranika, useSharada, verse) : '';
     const vishayarthaFormatted = verse.vishayartha_sangraha ? UI.formatCommentaryHTML(verse.vishayartha_sangraha, useSharada, verse) : '';
     const totalVerses = UI.toDevanagariDigits(window.textManager ? window.textManager.getTotalVerses() : 121);
+    const activeSec = activeTranslation ? activeTranslation.section : null;
 
     return `
       <article class="sloka-display-card" id="current-sloka-card">
@@ -420,7 +421,7 @@ const UI = {
               </div>
               <span class="card-toggle-icon">▼</span>
             </div>
-            <div class="vishayartha-text sanskrit">${vishayarthaFormatted}</div>
+            <div class="vishayartha-text sanskrit translatable-text ${activeSec === 'vishayartha_sangraha' ? 'active-source-text' : ''}" data-trans-section="vishayartha_sangraha" tabindex="0" title="Click for English translation">${vishayarthaFormatted}</div>
           </div>
         ` : ''}
 
@@ -432,11 +433,11 @@ const UI = {
               </div>
               <span class="card-toggle-icon">▼</span>
             </div>
-            <div class="avataranika-text sanskrit">${avataranikaFormatted}</div>
+            <div class="avataranika-text sanskrit translatable-text ${activeSec === 'avataranika' ? 'active-source-text' : ''}" data-trans-section="avataranika" tabindex="0" title="Click for English translation">${avataranikaFormatted}</div>
           </div>
         ` : ''}
 
-        <div class="sloka-text-box">
+        <div class="sloka-text-box translatable-text ${activeSec === 'sloka' ? 'active-source-text' : ''}" data-trans-section="sloka" tabindex="0" title="Click for English translation">
           ${lines.map(l => `<div class="sloka-line sanskrit">${UI.formatSlokaLineHTML(l)}</div>`).join('')}
         </div>
 
@@ -457,7 +458,8 @@ const UI = {
   /**
    * Render Anvaya Card (Always uses standard clean spaces for readability)
    */
-  renderAnvayaCard(verse, isCollapsed) {
+  renderAnvayaCard(verse, isCollapsed, activeTranslation = null) {
+    const activeSec = activeTranslation ? activeTranslation.section : null;
     return `
       <section class="detail-card anvaya-card ${isCollapsed ? 'collapsed' : ''}" data-section="anvaya">
         <div class="card-header" onclick="UI.toggleCard(this)">
@@ -472,7 +474,7 @@ const UI = {
           </div>
         </div>
         <div class="card-body">
-          <div class="anvaya-content sanskrit">
+          <div class="anvaya-content sanskrit translatable-text ${activeSec === 'anvaya' ? 'active-source-text' : ''}" data-trans-section="anvaya" tabindex="0" title="Click for English translation">
             ${UI.formatCommentaryHTML(verse.anvaya, false, verse)}
           </div>
         </div>
@@ -483,9 +485,11 @@ const UI = {
   /**
    * Render Kṣemarāja's Vivṛti Commentary Card (Always uses standard clean spaces)
    */
-  renderVivritiCard(verse, isCollapsed, useSharada = false) {
+  renderVivritiCard(verse, isCollapsed, useSharada = false, activeTranslation = null) {
     if (!verse.vivriti) return '';
     const paragraphs = verse.vivriti.split('\n\n').filter(p => p.trim());
+    const activeSec = activeTranslation ? activeTranslation.section : null;
+    const activePara = activeTranslation ? activeTranslation.paraIndex : -1;
 
     return `
       <section class="detail-card vivriti-card ${isCollapsed ? 'collapsed' : ''}" data-section="vivriti">
@@ -502,11 +506,119 @@ const UI = {
           </div>
         </div>
         <div class="card-body vivriti-body">
-          ${paragraphs.map(p => `
-            <p class="vivriti-para sanskrit">${UI.formatCommentaryHTML(p, useSharada, verse)}</p>
+          ${paragraphs.map((p, idx) => `
+            <p class="vivriti-para sanskrit translatable-text ${activeSec === 'vivriti' && activePara === idx ? 'active-source-text' : ''}" data-trans-section="vivriti" data-para-index="${idx}" tabindex="0" title="Click for English translation">${UI.formatCommentaryHTML(p, useSharada, verse)}</p>
           `).join('')}
         </div>
       </section>
+    `;
+  },
+
+  /**
+   * Format English translation with styled parenthetical Devanāgarī Sanskrit words
+   */
+  formatTranslationHTML(text) {
+    if (!text) return '';
+    let html = UI.escapeHTML(text);
+    // Highlight parenthetical groups that contain Devanagari characters
+    html = html.replace(/\(([^()]*[\u0900-\u097F𑇈][^()]*)\)/gu, (match, inner) => {
+      const formattedInner = inner.replace(
+        /([\u0900-\u097F𑇈][\u0900-\u097F𑇈\s,।॥\-—–]*[\u0900-\u097F𑇈।॥]|[\u0900-\u097F𑇈])/gu,
+        '<span class="trans-sa sanskrit">$1</span>'
+      );
+      return `<span class="trans-paren">(${formattedInner})</span>`;
+    });
+    html = html.replace(/\n/g, '<br>');
+    return html;
+  },
+
+  /**
+   * Extract plain text of active translation for clipboard copying
+   */
+  getTranslationPlainText(verse, section) {
+    const trans = verse && verse.translations_en;
+    if (!trans) return '';
+    const val = trans[section];
+    if (!val) return '';
+    if (Array.isArray(val)) return val.join('\n\n');
+    return String(val);
+  },
+
+  /**
+   * Render Right-Hand English Translation Panel
+   */
+  renderTranslationPanel(verse, activeTranslation) {
+    if (!verse || !activeTranslation) return '';
+
+    const section = activeTranslation.section || 'sloka';
+    const paraIndex = activeTranslation.paraIndex || 0;
+    const trans = verse.translations_en || {};
+
+    const sectionMeta = [
+      { key: 'sloka', label: 'Śloka', sa: 'मूलश्लोकः', available: Boolean(verse.sloka) },
+      { key: 'anvaya', label: 'Anvaya', sa: 'अन्वयः', available: Boolean(verse.anvaya) },
+      { key: 'vivriti', label: 'Vivṛti', sa: 'विवृतिः', available: Boolean(verse.vivriti) },
+      { key: 'avataranika', label: 'Avataraṇikā', sa: 'अवतरणिका', available: Boolean(verse.avataranika) },
+      { key: 'vishayartha_sangraha', label: 'Purport', sa: 'विषयार्थसंग्रहः', available: Boolean(verse.vishayartha_sangraha) }
+    ];
+
+    const currentMeta = sectionMeta.find(m => m.key === section) || sectionMeta[0];
+    let bodyHTML = '';
+
+    if (section === 'vivriti') {
+      const vivList = Array.isArray(trans.vivriti)
+        ? trans.vivriti
+        : (trans.vivriti ? [trans.vivriti] : []);
+
+      if (vivList.length === 0) {
+        bodyHTML = '<p class="translation-empty">English translation is not available for this commentary yet.</p>';
+      } else {
+        bodyHTML = vivList.map((para, idx) => `
+          <div class="translation-para ${idx === paraIndex ? 'active-trans-para' : ''}" data-trans-para-index="${idx}">
+            ${UI.formatTranslationHTML(para)}
+          </div>
+        `).join('');
+      }
+    } else {
+      const text = trans[section];
+      if (!text) {
+        bodyHTML = '<p class="translation-empty">English translation is not available for this section yet.</p>';
+      } else {
+        bodyHTML = `<div class="translation-prose">${UI.formatTranslationHTML(text)}</div>`;
+      }
+    }
+
+    return `
+      <div class="translation-panel-header">
+        <div class="translation-panel-title-wrap">
+          <span class="translation-panel-title">English Translation</span>
+          <span class="translation-verse-badge sanskrit">श्लोक ${UI.escapeHTML(verse.number)}</span>
+        </div>
+        <div class="translation-panel-actions">
+          <button class="icon-btn" id="btn-copy-translation" title="Copy English Translation" aria-label="Copy Translation" style="width:30px; height:30px; font-size:0.82rem;">
+            ⎘
+          </button>
+          <button class="icon-btn" id="btn-close-translation" title="Close Translation Panel [Esc]" aria-label="Close Translation Panel" style="width:30px; height:30px; font-size:0.85rem;">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="translation-section-tabs" role="tablist" aria-label="Translated Section">
+        ${sectionMeta.filter(m => m.available).map(m => `
+          <button class="trans-tab-btn ${m.key === section ? 'active' : ''}" data-trans-tab="${m.key}" role="tab" aria-selected="${m.key === section}">
+            ${m.label}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="translation-panel-body" id="translation-panel-body">
+        <div class="translation-section-heading">
+          <span>${currentMeta.label}</span>
+          <span class="sanskrit-sub">(${currentMeta.sa})</span>
+        </div>
+        ${bodyHTML}
+      </div>
     `;
   },
 
