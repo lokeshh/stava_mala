@@ -22,10 +22,8 @@ class AppState {
     }
     this.theme = savedTheme;
     this.fontScale = parseFloat(localStorage.getItem('trika_font_scale') || '1.0');
-    // Default to true (Sharada separator in Mūla Shloka) as requested
-    const savedSep = localStorage.getItem('trika_use_sharada_separator_v2');
-    this.useSharadaSeparator = savedSep !== null ? (savedSep === 'true') : true;
     this.collapsedSections = JSON.parse(localStorage.getItem('trika_collapsed_sections') || '{}');
+    this.mulaOnly = localStorage.getItem('trika_mula_only') === 'true';
     this.activeTranslation = null;
 
     this.init();
@@ -74,12 +72,11 @@ class AppState {
     localStorage.setItem('trika_theme_v2', this.theme);
     localStorage.setItem('trika_theme_v3', this.theme);
     localStorage.setItem('trika_font_scale', this.fontScale.toString());
-    localStorage.setItem('trika_use_sharada_separator', this.useSharadaSeparator.toString());
-    localStorage.setItem('trika_use_sharada_separator_v2', this.useSharadaSeparator.toString());
     localStorage.setItem('trika_current_text', this.currentTextId);
     localStorage.setItem(`trika_last_verse_${this.currentTextId}`, this.currentVerseOrder.toString());
     localStorage.setItem(`trika_bookmarks_${this.currentTextId}`, JSON.stringify(Array.from(this.bookmarks)));
     localStorage.setItem('trika_collapsed_sections', JSON.stringify(this.collapsedSections));
+    localStorage.setItem('trika_mula_only', this.mulaOnly.toString());
   }
 
   applyTheme(theme) {
@@ -101,11 +98,14 @@ class AppState {
     this.savePreferences();
   }
 
-  toggleSharadaSeparator() {
-    this.useSharadaSeparator = !this.useSharadaSeparator;
+  toggleMulaOnly() {
+    this.mulaOnly = !this.mulaOnly;
+    if (this.mulaOnly && this.activeTranslation && this.activeTranslation.section !== 'sloka') {
+      this.activeTranslation = { section: 'sloka', paraIndex: 0 };
+    }
     this.savePreferences();
     this.render();
-    UI.showToast(this.useSharadaSeparator ? "सर्वत्र 𑇈 विभाजकः सक्रियः (अन्वयं विना)" : "टीकायां सामान्य-अन्तरिक्षः सक्रियः");
+    UI.showToast(this.mulaOnly ? "केवलं मूलस्तवः सक्रियः" : "सटीक-दर्शनं सक्रियम्");
   }
 
   readHashRoute() {
@@ -147,10 +147,17 @@ class AppState {
     this.updateHashRoute();
     this.render();
 
-    // Scroll smoothly to top of sloka card if scrolled far
-    const card = document.getElementById('current-sloka-card');
-    if (card && window.scrollY > 200) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Scroll smoothly to target verse
+    if (this.mulaOnly) {
+      const targetBlock = document.getElementById(`mula-verse-${order}`);
+      if (targetBlock) {
+        targetBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } else {
+      const card = document.getElementById('current-sloka-card');
+      if (card && window.scrollY > 200) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
   }
 
@@ -208,11 +215,11 @@ class AppState {
       selectorEl.value = this.currentTextId;
     }
 
-    // Update Separator Toggle Button
-    const sepBtn = document.getElementById('btn-toggle-separator');
-    if (sepBtn) {
-      sepBtn.classList.toggle('active', this.useSharadaSeparator);
-      sepBtn.title = this.useSharadaSeparator ? "सर्वत्र 𑇈 विभाजक सक्रिय (अन्वयं विना) [सामान्य रिक्तये क्लिक् कुर्वन्तु]" : "सामान्य रिक्ति सक्रिय [सर्वत्र 𑇈 विभाजकाय क्लिक् कुर्वन्तु]";
+    // Update Mūla Stava Only Toggle Button
+    const mulaBtn = document.getElementById('btn-toggle-mula');
+    if (mulaBtn) {
+      mulaBtn.classList.toggle('active', this.mulaOnly);
+      mulaBtn.setAttribute('aria-pressed', this.mulaOnly ? 'true' : 'false');
     }
 
     // Render Text Info Banner
@@ -243,10 +250,33 @@ class AppState {
       progressBar.style.width = `${percent}%`;
     }
 
+    const contentArea = document.getElementById('verse-display-area');
+    if (!contentArea) return;
+
+    if (this.mulaOnly) {
+      contentArea.innerHTML = UI.renderMulaStavaView(text, this.activeTranslation, this.currentVerseOrder);
+      this.renderTranslationPanel();
+
+      const btnCopyAll = document.getElementById('btn-copy-mula-all');
+      if (btnCopyAll) {
+        btnCopyAll.onclick = () => {
+          const allText = (text.verses || [])
+            .map(v => UI.formatDevanagari(v.sloka))
+            .join('\n\n');
+          UI.copyToClipboard(allText, "सम्पूर्णः मूलस्तवः प्रतिलिपि कृतः");
+        };
+      }
+
+      const btnExitMula = document.getElementById('btn-exit-mula');
+      if (btnExitMula) {
+        btnExitMula.onclick = () => this.toggleMulaOnly();
+      }
+      return;
+    }
+
     // Render Current Verse: Shloka + ONLY Anvaya and Vivriti
     const verse = this.textManager.getVerse(this.currentVerseOrder);
-    const contentArea = document.getElementById('verse-display-area');
-    if (!contentArea || !verse) return;
+    if (!verse) return;
 
     const isBookmarked = this.bookmarks.has(verse.order);
 
@@ -261,9 +291,9 @@ class AppState {
       : true;
 
     contentArea.innerHTML = `
-      ${UI.renderSlokaCard(verse, isBookmarked, this.useSharadaSeparator, isCommentaryCollapsed, isVishayarthaCollapsed, this.activeTranslation)}
+      ${UI.renderSlokaCard(verse, isBookmarked, isCommentaryCollapsed, isVishayarthaCollapsed, this.activeTranslation)}
       ${UI.renderAnvayaCard(verse, this.collapsedSections['anvaya'], this.activeTranslation)}
-      ${UI.renderVivritiCard(verse, isCommentaryCollapsed, this.useSharadaSeparator, this.activeTranslation)}
+      ${UI.renderVivritiCard(verse, isCommentaryCollapsed, this.activeTranslation)}
     `;
 
     this.renderTranslationPanel();
@@ -276,7 +306,7 @@ class AppState {
 
     const btnCopy = document.getElementById('btn-copy-sloka');
     if (btnCopy) {
-      btnCopy.onclick = () => UI.copyToClipboard(UI.formatDevanagari(verse.sloka, true), "श्लोकः प्रतिलिपि कृतः (Shloka copied)");
+      btnCopy.onclick = () => UI.copyToClipboard(UI.formatDevanagari(verse.sloka), "श्लोकः प्रतिलिपि कृतः (Shloka copied)");
     }
 
     const btnCopyAnvaya = document.getElementById('btn-copy-anvaya');
@@ -321,9 +351,14 @@ class AppState {
       el.classList.remove('active-source-text');
     });
     if (!this.activeTranslation) return;
+    if (this.mulaOnly) {
+      const el = document.getElementById(`mula-verse-${this.currentVerseOrder}`);
+      if (el) el.classList.add('active-source-text');
+      return;
+    }
     const { section, paraIndex } = this.activeTranslation;
     if (section === 'vivriti') {
-      const el = document.querySelector(`.vivriti-para[data-para-index="${paraIndex}"]`);
+      const el = document.querySelector(`.translatable-text[data-trans-section="vivriti"][data-para-index="${paraIndex}"]`);
       if (el) el.classList.add('active-source-text');
     } else {
       const el = document.querySelector(`.translatable-text[data-trans-section="${section}"]`);
@@ -357,11 +392,9 @@ class AppState {
     panelEl.innerHTML = UI.renderTranslationPanel(verse, this.activeTranslation);
     if (backdropEl) backdropEl.classList.add('open');
 
-    if (this.activeTranslation.section === 'vivriti') {
-      const activePara = panelEl.querySelector(`.translation-para[data-trans-para-index="${this.activeTranslation.paraIndex}"]`);
-      if (activePara) {
-        activePara.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
+    const panelBody = panelEl.querySelector('#translation-panel-body');
+    if (panelBody) {
+      panelBody.scrollTop = 0;
     }
   }
 
@@ -391,10 +424,10 @@ class AppState {
       };
     }
 
-    // Sharada Separator Toggle
-    const btnToggleSep = document.getElementById('btn-toggle-separator');
-    if (btnToggleSep) {
-      btnToggleSep.onclick = () => this.toggleSharadaSeparator();
+    // Mūla Stava Only Toggle
+    const btnToggleMula = document.getElementById('btn-toggle-mula');
+    if (btnToggleMula) {
+      btnToggleMula.onclick = () => this.toggleMulaOnly();
     }
 
     // Font Controls
@@ -448,6 +481,10 @@ class AppState {
         case 'End':
           this.goToVerse(this.textManager.getTotalVerses());
           break;
+        case 'm':
+        case 'M':
+          this.toggleMulaOnly();
+          break;
         case 'b':
         case 'B':
           this.toggleBookmark();
@@ -474,6 +511,15 @@ class AppState {
       const handleActivateText = (target) => {
         const section = target.dataset.transSection;
         if (!section) return;
+        const verseOrderAttr = target.dataset.verseOrder;
+        if (verseOrderAttr) {
+          const parsedOrder = parseInt(verseOrderAttr, 10);
+          if (!isNaN(parsedOrder) && parsedOrder !== this.currentVerseOrder) {
+            this.currentVerseOrder = parsedOrder;
+            this.savePreferences();
+            this.updateHashRoute();
+          }
+        }
         const paraIndex = parseInt(target.dataset.paraIndex || '0', 10);
         this.openTranslation(section, isNaN(paraIndex) ? 0 : paraIndex);
       };
@@ -506,18 +552,14 @@ class AppState {
         if (e.target.closest('#btn-copy-translation')) {
           const verse = this.textManager.getVerse(this.currentVerseOrder);
           const sec = this.activeTranslation ? this.activeTranslation.section : 'sloka';
-          const text = UI.getTranslationPlainText(verse, sec);
+          const paraIdx = this.activeTranslation ? (this.activeTranslation.paraIndex || 0) : 0;
+          const text = UI.getTranslationPlainText(verse, sec, paraIdx);
           if (text) {
             UI.copyToClipboard(text, 'English translation copied');
           } else {
             UI.showToast('No translation available to copy');
           }
           return;
-        }
-        const paraEl = e.target.closest('[data-trans-para-index]');
-        if (paraEl) {
-          const idx = parseInt(paraEl.dataset.transParaIndex || '0', 10);
-          this.openTranslation('vivriti', isNaN(idx) ? 0 : idx);
         }
       });
     }

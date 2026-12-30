@@ -539,6 +539,19 @@ h1, h2, h3, h4, h5 {
   margin-right: -0.65rem;
 }
 
+.vivriti-chunk.translatable-text {
+  padding: 0.08rem 0.2rem;
+  margin: 0 -0.05rem;
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.vivriti-chunk.translatable-text.active-source-text {
+  background-color: rgba(180, 83, 9, 0.14);
+  box-shadow: 0 2px 0 var(--border-gold);
+}
+
 .anvaya-content.translatable-text,
 .vishayartha-text.translatable-text,
 .avataranika-text.translatable-text {
@@ -776,6 +789,115 @@ h1, h2, h3, h4, h5 {
 .meta-sep {
   opacity: 0.45;
   font-size: 0.7rem;
+}
+
+/* Mūla Stava (Root Verses Only) View */
+.mula-stava-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 2rem 1.75rem 1.75rem;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  text-align: center;
+}
+
+.mula-stava-card::before {
+  content: "ॐ";
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-card);
+  color: var(--text-gold);
+  padding: 0 0.8rem;
+  font-family: var(--font-sanskrit);
+  font-size: 1.35rem;
+  line-height: 1.1;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+}
+
+.mula-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.mula-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.mula-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.mula-exit-btn {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0 0.7rem;
+  height: 34px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mula-exit-btn:hover {
+  border-color: var(--border-accent);
+  color: var(--text-accent);
+  background: var(--bg-card-hover);
+}
+
+.mula-stava-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mula-verse-block {
+  width: 100%;
+  padding: 1.1rem 0.9rem;
+  border-bottom: 1px dashed var(--border-subtle);
+  text-align: center;
+  scroll-margin-top: 84px;
+}
+
+.mula-verse-block:last-child {
+  border-bottom: none;
+  padding-bottom: 0.5rem;
+}
+
+.mula-verse-block.active-source-text {
+  background-color: rgba(180, 83, 9, 0.08);
+  box-shadow: inset 3px 0 0 var(--border-gold);
+}
+
+.mula-verse-lines {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  line-height: 1.9;
+  text-align: left;
+}
+
+.mula-empty {
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
 }
 
 /* Main Sloka Card */
@@ -1209,8 +1331,8 @@ h1, h2, h3, h4, h5 {
   -webkit-hyphens: manual;
 }
 
-/* Separator Toggle Button */
-.separator-toggle-btn {
+/* Mūla Stava Toggle Button */
+.mula-toggle-btn {
   font-size: 0.82rem;
   padding: 0 0.65rem;
   height: 38px;
@@ -1227,12 +1349,12 @@ h1, h2, h3, h4, h5 {
   transition: all 0.2s ease;
 }
 
-.separator-toggle-btn:hover {
+.mula-toggle-btn:hover {
   border-color: var(--border-accent);
   color: var(--text-primary);
 }
 
-.separator-toggle-btn.active {
+.mula-toggle-btn.active {
   background: rgba(217, 83, 47, 0.15);
   color: var(--text-accent);
   border-color: var(--border-accent);
@@ -1692,7 +1814,7 @@ h1, h2, h3, h4, h5 {
     border-top: 1px solid var(--border-subtle);
   }
 
-  .separator-toggle-btn {
+  .mula-toggle-btn {
     height: 32px;
     padding: 0 0.5rem;
     font-size: 0.8rem;
@@ -1729,6 +1851,14 @@ h1, h2, h3, h4, h5 {
   .sloka-display-card {
     padding: 1.6rem 1rem;
   }
+
+  .mula-stava-card {
+    padding: 1.6rem 0.85rem 1.25rem;
+  }
+
+  .mula-verse-block {
+    padding: 0.95rem 0.45rem;
+  }
   
   .sloka-nav-arrows {
     flex-direction: row;
@@ -1753,9 +1883,9 @@ h1, h2, h3, h4, h5 {
     display: none;
   }
 
-  .separator-toggle-btn {
-    width: 32px;
-    padding: 0;
+  .mula-toggle-btn {
+    width: auto;
+    padding: 0 0.42rem;
     justify-content: center;
   }
 

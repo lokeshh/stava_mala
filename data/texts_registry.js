@@ -21,7 +21,7 @@ window.TRIKA_REGISTRY = {
       "author_en": "Dharmācārya",
       "verses_count": 21,
       "status": "coming_soon",
-      "badge": "शीघ्र𑇈आगमिष्यति",
+      "badge": "शीघ्रम् आगमिष्यति",
       "dataFile": "data/texts/laghu_stava.js",
       "description": "कुण्डलिनी, पराशक्ति तथा शाक्त-त्रिक विमर्श का प्रसिद्ध स्तोत्ररत्न।"
     },
@@ -33,7 +33,7 @@ window.TRIKA_REGISTRY = {
       "author_en": "Utpaladevācārya",
       "verses_count": 20,
       "status": "coming_soon",
-      "badge": "शीघ्र𑇈आगमिष्यति",
+      "badge": "शीघ्रम् आगमिष्यति",
       "dataFile": "data/texts/shiva_stotravalli.js",
       "description": "परम अद्वैत भक्तिरस से आप्लावित उत्पलदेव की अमर स्तुतियाँ।"
     },
@@ -45,7 +45,7 @@ window.TRIKA_REGISTRY = {
       "author_en": "Puṣpadanta",
       "verses_count": 43,
       "status": "coming_soon",
-      "badge": "शीघ्र𑇈आगमिष्यति",
+      "badge": "शीघ्रम् आगमिष्यति",
       "dataFile": "data/texts/shiva_mahimna.js",
       "description": "भगवान शिव के असीम माहात्म्य का विश्वविख्यात स्तोत्र।"
     }

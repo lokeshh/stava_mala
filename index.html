@@ -8,7 +8,7 @@
   <meta name="description"
     content="A single page application for reading and meditating upon Kashmir Shaiva Trika Stotra texts like Stavacintamani by Bhatta Narayana, featuring Siddhanta font, complete Anvaya, Padaccheda, and translations.">
   <link rel="icon" type="image/svg+xml" href="css/trishula.svg">
-  <link rel="stylesheet" href="css/style.css?v=5.6">
+  <link rel="stylesheet" href="css/style.css?v=6.0">
 </head>
 
 <body>
@@ -54,9 +54,9 @@
 
       <!-- Action Buttons -->
       <div class="header-actions">
-        <!-- Sharada Separator (𑇈) Toggle -->
-        <button class="separator-toggle-btn" id="btn-toggle-separator" title="शारदा विभाजक (𑇈) / सामान्य रिक्ति">
-          <span style="font-family:var(--font-sanskrit);">𑇈</span><span class="btn-label-text"> विभाजक</span>
+        <!-- Mūla Stava Only Toggle -->
+        <button class="mula-toggle-btn" id="btn-toggle-mula" title="केवलं मूलस्तवः (Show only root verses without Anvaya/Vivṛti [M])" aria-label="Toggle Mūla Stava view" aria-pressed="false">
+          <span style="font-family:var(--font-sanskrit);">मूल</span><span class="btn-label-text">स्तवः</span>
         </button>
 
         <!-- Font Zoom Controls -->
@@ -121,11 +121,11 @@
   <!-- Footer -->
   <footer class="app-footer">
     <div class="footer-quote sanskrit">
-      « सुगिरा𑇈चित्तहारिण्या𑇈पश्यन्त्या𑇈दृश्यमानया। जयत्युल्लासितानन्दमहिमा𑇈परमेश्वरः॥ » 
+      « सुगिरा चित्तहारिण्या पश्यन्त्या दृश्यमानया। जयत्युल्लासितानन्दमहिमा परमेश्वरः॥ » 
     </div>
     <p>त्रिकस्तवमाला • <a href="https://github.com/lokeshh/stava_mala">संपर्काय</a></p>
     <p style="margin-top:0.3rem; font-size:0.78rem; color:var(--text-muted);">
-      सिद्धान्तकाईपफेटद्वारा अलंकृतम् • कीबोर्ड शॉर्टकट: [←] पूर्वश्लोकाय, [→] अग्रिमश्लोकाय, [B] बुकमार्क, [T]
+      सिद्धान्तकाईपफेटद्वारा अलंकृतम् • कीबोर्ड शॉर्टकट: [←] पूर्वश्लोकाय, [→] अग्रिमश्लोकाय, [M] मूलस्तवः, [B] बुकमार्क, [T]
       श्लोकसूचीदर्शनाय
     </p>
   </footer>
@@ -177,8 +177,8 @@
 
   <!-- Application Logic -->
   <script src="js/text_manager.js?v=5.1"></script>
-  <script src="js/ui_components.js?v=5.6"></script>
-  <script src="js/app.js?v=5.6"></script>
+  <script src="js/ui_components.js?v=6.0"></script>
+  <script src="js/app.js?v=6.0"></script>
 
 </body>
 

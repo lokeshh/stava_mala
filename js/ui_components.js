@@ -5,79 +5,34 @@
 
 const UI = {
   /**
-   * Format Devanagari text based on the Sharada separator setting
+   * Format Devanagari text with clean standard spacing and punctuation
    */
-  formatDevanagari(text, useSharadaSeparator = false) {
+  formatDevanagari(text) {
     if (!text) return '';
 
-    if (useSharadaSeparator) {
-      // 1. Where there is a comma, replace with placeholder for "𑇈𑇈" (two separators without space)
-      let t = text.replace(/[ \t]*,[ \t]*(?=\n|$)/gmu, '\uE001');
-      t = t.replace(/[ \t]*,[ \t]*/gu, '\uE000');
+    let t = text;
+    t = t.replace(/[ \t]+/gu, ' ');
+    t = t.replace(/[ \t]+([—–-])(\n|$)/gmu, '$1$2');
+    t = t.replace(/[ \t]+([,;:?!])/gu, '$1');
+    t = t.replace(/([,;:?!])(?![ \t\n]|$)/gu, '$1 ');
+    t = t.replace(/([,;:?!])[ \t]+/gu, '$1 ');
 
-      // 2. Replace all whitespace runs with Sharada separator (𑇈)
-      t = t.replace(/[ \t\r\f\v]+/gu, '𑇈');
+    // Remove space before dandas (॥ and ।)
+    t = t.replace(/[ \t\u00A0]+(॥|।।|[।])/gu, '$1');
 
-      // 3. Strictly remove 𑇈 around hyphens and dashes (—, –, -)
-      t = t.replace(/[ \t\r\f\v𑇈]+([—–\-])/gu, '$1');
-      t = t.replace(/([—–\-])[ \t\r\f\v𑇈]+/gu, '$1');
+    // Remove spaces inside double dandas ॥ ५३ ॥ -> ॥५३॥
+    t = t.replace(/(॥|।।)[ \t\u00A0]*([०-९\d\s()]+?)[ \t\u00A0]*(॥|।।)/gu, (match, d1, inner, d2) => {
+      const cleanInner = inner.replace(/[\s\u00A0]+/g, '');
+      return `${d1}${cleanInner}${d2}`;
+    });
 
-      // 4. Punctuation spacing (remove 𑇈 before, ensure standard space after)
-      t = t.replace(/[ 𑇈]+([;:?!])/gu, '$1');
-      t = t.replace(/([;:?!])[ 𑇈]*/gu, '$1 ');
+    t = t.replace(/([।])[ \t\u00A0]+/gu, '$1 ');
+    t = t.replace(/(॥|।।)[ \t\u00A0]+/gu, '$1 ');
 
-      // Remove space before dandas (॥ and ।)
-      t = t.replace(/[ \t\r\f\v𑇈\u00A0]+(॥|।।|[।])/gu, '$1');
-
-      // 5. Clean verse numbers inside double dandas: remove spaces and 𑇈 inside
-      // e.g. ॥ ५३ ॥ -> ॥५३॥, ॥ ४७ (१) ॥ -> ॥४७(१)॥
-      t = t.replace(/(॥|।।)[ 𑇈\u00A0]*([०-९\d\s𑇈()]+?)[ 𑇈\u00A0]*(॥|।।)/gu, (match, d1, inner, d2) => {
-        const cleanInner = inner.replace(/[ 𑇈\u00A0]+/gu, '');
-        return `${d1}${cleanInner}${d2}`;
-      });
-
-      // 6. Skip replacing space after । and ॥ (ensure standard space after, never 𑇈)
-      t = t.replace(/([।])[ 𑇈\u00A0]+/gu, '$1 ');
-      t = t.replace(/(॥|।।)[ 𑇈\u00A0]+/gu, '$1 ');
-
-      // 7. Clean line ends & beginnings (remove trailing/leading 𑇈 or spaces per line)
-      t = t.replace(/[ 𑇈]+$/gmu, '');
-      t = t.replace(/^[ 𑇈]+/gmu, '');
-
-      // Normalize any double spaces that might have occurred from punctuation spacing
-      t = t.replace(/ {2,}/g, ' ');
-
-      // 8. Restore comma breaks as two separators without space ("𑇈𑇈")
-      t = t.replace(/\uE000/gu, '𑇈𑇈');
-      t = t.replace(/\uE001/gu, '𑇈𑇈');
-
-      return t.trim();
-    } else {
-      // Normal clean Sanskrit spacing: preserve commas and standard punctuation
-      let t = text.replace(/𑇈/gu, ' ');
-      t = t.replace(/[ \t]+/gu, ' ');
-      t = t.replace(/[ \t]+([—–-])(\n|$)/gmu, '$1$2');
-      t = t.replace(/[ \t]+([,;:?!])/gu, '$1');
-      t = t.replace(/([,;:?!])(?![ \t\n]|$)/gu, '$1 ');
-      t = t.replace(/([,;:?!])[ \t]+/gu, '$1 ');
-
-      // Remove space before dandas (॥ and ।)
-      t = t.replace(/[ \t\u00A0]+(॥|।।|[।])/gu, '$1');
-
-      // Remove spaces inside double dandas ॥ ५३ ॥ -> ॥५३॥
-      t = t.replace(/(॥|।।)[ \t\u00A0]*([०-९\d\s()]+?)[ \t\u00A0]*(॥|।।)/gu, (match, d1, inner, d2) => {
-        const cleanInner = inner.replace(/[\s\u00A0]+/g, '');
-        return `${d1}${cleanInner}${d2}`;
-      });
-
-      t = t.replace(/([।])[ \t\u00A0]+/gu, '$1 ');
-      t = t.replace(/(॥|।।)[ \t\u00A0]+/gu, '$1 ');
-
-      t = t.replace(/[ \t]+$/gmu, '');
-      t = t.replace(/^[ \t]+/gmu, '');
-      t = t.replace(/ {2,}/g, ' ');
-      return t.trim();
-    }
+    t = t.replace(/[ \t]+$/gmu, '');
+    t = t.replace(/^[ \t]+/gmu, '');
+    t = t.replace(/ {2,}/g, ' ');
+    return t.trim();
   },
 
   /**
@@ -155,25 +110,23 @@ const UI = {
   },
 
   /**
-   * Format commentary / prose text with clean spacing or Sharada separator and bold pratīka
+   * Format commentary / prose text with clean standard spacing and bold pratīka
    * Words quoted directly from the root verse are highlighted using <strong class="pratika-bold">.
    */
-  formatCommentaryHTML(text, useSharadaSeparator = false, verse = null) {
+  formatCommentaryHTML(text, verse = null) {
     if (!text) return '';
-    // 1. Format clean Devanagari spacing (standard spaces) or Sharada separator
-    let t = UI.formatDevanagari(text, useSharadaSeparator);
+    // 1. Format clean Devanagari spacing
+    let t = UI.formatDevanagari(text);
 
     // 2. Escape HTML entities
     t = UI.escapeHTML(t);
 
-    const sepSpace = useSharadaSeparator ? '𑇈' : ' ';
-
     // 2.5 Support explicit pratīka markings directly in the text:
     // <pr>word</pr>, <strong>word</strong>, <b>word</b>, or **word** (with optional trailing hyphen)
-    const explicitRegex = /(?:\*\*|&lt;pr(?:\s+[^>]*)?&gt;|&lt;strong(?:\s+class="[^"]*")?&gt;|&lt;b&gt;|<pr>|<strong>|<b>)([\s\S]+?)(?:\*\*|&lt;\/pr&gt;|&lt;\/strong&gt;|&lt;\/b&gt;|<\/pr>|<\/strong>|<\/b>)([,;:?!]?)[ \t\r\f\v𑇈]*(?:(?<![-—–])[-—–](?![-—–])[ \t\r\f\v𑇈]*)?/gu;
+    const explicitRegex = /(?:\*\*|&lt;pr(?:\s+[^>]*)?&gt;|&lt;strong(?:\s+class="[^"]*")?&gt;|&lt;b&gt;|<pr>|<strong>|<b>)([\s\S]+?)(?:\*\*|&lt;\/pr&gt;|&lt;\/strong&gt;|&lt;\/b&gt;|<\/pr>|<\/strong>|<\/b>)([,;:?!]?)[ \t\r\f\v]*(?:(?<![-—–])[-—–](?![-—–])[ \t\r\f\v]*)?/gu;
     t = t.replace(explicitRegex, (match, word, punct) => {
       const cleanWord = word.trim();
-      const after = punct ? `${punct} ` : sepSpace;
+      const after = punct ? `${punct} ` : ' ';
       return `<strong class="pratika-bold">${cleanWord}</strong>${after}`;
     });
 
@@ -183,9 +136,9 @@ const UI = {
       for (const pratika of sorted) {
         if (!pratika) continue;
         const escaped = pratika.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const pRegex = new RegExp(`(?<![<\\/\\w])(${escaped})([,;:?!]?)[ \\t\\r\\f\\v𑇈]*(?:(?<![-—–])[-—–](?![-—–])[ \\t\\r\\f\\v𑇈]*)?`, 'gu');
+        const pRegex = new RegExp(`(?<![<\\/\\w])(${escaped})([,;:?!]?)[ \\t\\r\\f\\v]*(?:(?<![-—–])[-—–](?![-—–])[ \\t\\r\\f\\v]*)?`, 'gu');
         t = t.replace(pRegex, (m, word, punct) => {
-          const after = punct ? `${punct} ` : sepSpace;
+          const after = punct ? `${punct} ` : ' ';
           return `<strong class="pratika-bold">${word}</strong>${after}`;
         });
       }
@@ -213,8 +166,8 @@ const UI = {
    */
   formatAnvayaHTML(text) {
     if (!text) return '';
-    // 1. Format clean Devanagari spacing (standard spaces, never Sharada separator)
-    let t = UI.formatDevanagari(text, false);
+    // 1. Format clean Devanagari spacing
+    let t = UI.formatDevanagari(text);
 
     // 2. Escape HTML entities
     t = UI.escapeHTML(t);
@@ -290,7 +243,7 @@ const UI = {
     if (!app || !app.textManager) return;
     const verse = app.textManager.getVerse(app.currentVerseOrder);
     if (verse && verse.vivriti) {
-      const formatted = UI.formatDevanagari(verse.vivriti, app.useSharadaSeparator);
+      const formatted = UI.formatDevanagari(verse.vivriti);
       UI.copyToClipboard(formatted, "विवृतिः प्रतिलिपि कृता");
     }
   },
@@ -304,7 +257,7 @@ const UI = {
     if (!app || !app.textManager) return;
     const verse = app.textManager.getVerse(app.currentVerseOrder);
     if (verse && verse.anvaya) {
-      const formatted = UI.formatDevanagari(verse.anvaya, false);
+      const formatted = UI.formatDevanagari(verse.anvaya);
       UI.copyToClipboard(formatted, "अन्वयः प्रतिलिपि कृतः");
     }
   },
@@ -370,7 +323,7 @@ const UI = {
     }
 
     // Mid-line single danda (if two padas are placed on a single line)
-    const midDandaRegex = /([।])([ \t\r\f\v𑇈\u00A0]+|$)/gu;
+    const midDandaRegex = /([।])([ \t\r\f\v\u00A0]+|$)/gu;
     textBefore = textBefore.replace(midDandaRegex, '<span class="sloka-punc">$1</span>$2');
 
     // Escape HTML and add soft hyphens to text portions without breaking any span tags
@@ -390,12 +343,11 @@ const UI = {
   /**
    * Render Main Sloka Display Card (with optional Avataraṇikā)
    */
-  renderSlokaCard(verse, isBookmarked, useSharada = false, isCommentaryCollapsed = false, isVishayarthaCollapsed = true, activeTranslation = null) {
-    // Mūla Shloka necessarily uses the separator ALWAYS
-    const slokaFormatted = UI.formatDevanagari(verse.sloka, true);
+  renderSlokaCard(verse, isBookmarked, isCommentaryCollapsed = false, isVishayarthaCollapsed = true, activeTranslation = null) {
+    const slokaFormatted = UI.formatDevanagari(verse.sloka);
     const lines = slokaFormatted.split('\n');
-    const avataranikaFormatted = verse.avataranika ? UI.formatCommentaryHTML(verse.avataranika, useSharada, verse) : '';
-    const vishayarthaFormatted = verse.vishayartha_sangraha ? UI.formatCommentaryHTML(verse.vishayartha_sangraha, useSharada, verse) : '';
+    const avataranikaFormatted = verse.avataranika ? UI.formatCommentaryHTML(verse.avataranika, verse) : '';
+    const vishayarthaFormatted = verse.vishayartha_sangraha ? UI.formatCommentaryHTML(verse.vishayartha_sangraha, verse) : '';
     const totalVerses = UI.toDevanagariDigits(window.textManager ? window.textManager.getTotalVerses() : 121);
     const activeSec = activeTranslation ? activeTranslation.section : null;
 
@@ -475,7 +427,7 @@ const UI = {
         </div>
         <div class="card-body">
           <div class="anvaya-content sanskrit translatable-text ${activeSec === 'anvaya' ? 'active-source-text' : ''}" data-trans-section="anvaya" tabindex="0" title="Click for English translation">
-            ${UI.formatCommentaryHTML(verse.anvaya, false, verse)}
+            ${UI.formatCommentaryHTML(verse.anvaya, verse)}
           </div>
         </div>
       </section>
@@ -483,13 +435,44 @@ const UI = {
   },
 
   /**
-   * Render Kṣemarāja's Vivṛti Commentary Card (Always uses standard clean spaces)
+   * Render Kṣemarāja's Vivṛti Commentary Card with small clickable 1–2 sentence chunks
    */
-  renderVivritiCard(verse, isCollapsed, useSharada = false, activeTranslation = null) {
+  renderVivritiCard(verse, isCollapsed, activeTranslation = null) {
     if (!verse.vivriti) return '';
-    const paragraphs = verse.vivriti.split('\n\n').filter(p => p.trim());
     const activeSec = activeTranslation ? activeTranslation.section : null;
-    const activePara = activeTranslation ? activeTranslation.paraIndex : -1;
+    const activeIdx = activeTranslation ? activeTranslation.paraIndex : -1;
+
+    let bodyHTML = '';
+    if (Array.isArray(verse.vivriti_chunks) && verse.vivriti_chunks.length > 0) {
+      // Group chunks by their original paragraph index so prose flow is preserved
+      const groups = [];
+      verse.vivriti_chunks.forEach((ch, idx) => {
+        const pIdx = ch.para || 0;
+        let g = groups.find(x => x.para === pIdx);
+        if (!g) {
+          g = { para: pIdx, items: [] };
+          groups.push(g);
+        }
+        g.items.push({ ...ch, idx });
+      });
+
+      bodyHTML = groups.map(g => {
+        if (g.items.length === 1) {
+          const item = g.items[0];
+          const isActive = activeSec === 'vivriti' && activeIdx === item.idx;
+          return `<p class="vivriti-para sanskrit translatable-text ${isActive ? 'active-source-text' : ''}" data-trans-section="vivriti" data-para-index="${item.idx}" tabindex="0" title="Click for English translation">${UI.formatCommentaryHTML(item.sa, verse)}</p>`;
+        }
+        return `<p class="vivriti-para sanskrit">${g.items.map(item => {
+          const isActive = activeSec === 'vivriti' && activeIdx === item.idx;
+          return `<span class="vivriti-chunk translatable-text ${isActive ? 'active-source-text' : ''}" data-trans-section="vivriti" data-para-index="${item.idx}" tabindex="0" title="Click for English translation">${UI.formatCommentaryHTML(item.sa, verse)}</span>`;
+        }).join(' ')}</p>`;
+      }).join('');
+    } else {
+      const paragraphs = verse.vivriti.split('\n\n').filter(p => p.trim());
+      bodyHTML = paragraphs.map((p, idx) => `
+        <p class="vivriti-para sanskrit translatable-text ${activeSec === 'vivriti' && activeIdx === idx ? 'active-source-text' : ''}" data-trans-section="vivriti" data-para-index="${idx}" tabindex="0" title="Click for English translation">${UI.formatCommentaryHTML(p, verse)}</p>
+      `).join('');
+    }
 
     return `
       <section class="detail-card vivriti-card ${isCollapsed ? 'collapsed' : ''}" data-section="vivriti">
@@ -506,9 +489,7 @@ const UI = {
           </div>
         </div>
         <div class="card-body vivriti-body">
-          ${paragraphs.map((p, idx) => `
-            <p class="vivriti-para sanskrit translatable-text ${activeSec === 'vivriti' && activePara === idx ? 'active-source-text' : ''}" data-trans-section="vivriti" data-para-index="${idx}" tabindex="0" title="Click for English translation">${UI.formatCommentaryHTML(p, useSharada, verse)}</p>
-          `).join('')}
+          ${bodyHTML}
         </div>
       </section>
     `;
@@ -521,9 +502,9 @@ const UI = {
     if (!text) return '';
     let html = UI.escapeHTML(text);
     // Highlight parenthetical groups that contain Devanagari characters
-    html = html.replace(/\(([^()]*[\u0900-\u097F𑇈][^()]*)\)/gu, (match, inner) => {
+    html = html.replace(/\(([^()]*[\u0900-\u097F][^()]*)\)/gu, (match, inner) => {
       const formattedInner = inner.replace(
-        /([\u0900-\u097F𑇈][\u0900-\u097F𑇈\s,।॥\-—–]*[\u0900-\u097F𑇈।॥]|[\u0900-\u097F𑇈])/gu,
+        /([\u0900-\u097F][\u0900-\u097F\s,।॥\-—–]*[\u0900-\u097F।॥]|[\u0900-\u097F])/gu,
         (deva) => `<span class="trans-sa sanskrit">${UI.addSoftHyphens(deva)}</span>`
       );
       return `<span class="trans-paren">(${formattedInner})</span>`;
@@ -533,15 +514,75 @@ const UI = {
   },
 
   /**
+   * Render Mūla Stava (Root Verses Only) View — works generically for all texts
+   */
+  renderMulaStavaView(text, activeTranslation = null, activeVerseOrder = null) {
+    const verses = (text && Array.isArray(text.verses)) ? text.verses : [];
+    const totalDev = UI.toDevanagariDigits(verses.length);
+    const showActive = Boolean(activeTranslation);
+
+    return `
+      <article class="mula-stava-card" id="mula-stava-view">
+        <div class="mula-card-header">
+          <div class="mula-header-meta">
+            <span class="sloka-num-badge sanskrit">मूलस्तवः • ${totalDev} श्लोकाः</span>
+          </div>
+          <div class="mula-header-actions">
+            <button class="icon-btn" id="btn-copy-mula-all" title="सम्पूर्णं मूलस्तवं प्रतिलिपि कुरु (Copy full Mūla Stava)" aria-label="Copy full Mūla Stava">
+              ⎘
+            </button>
+            <button class="mula-exit-btn sanskrit" id="btn-exit-mula" title="अन्वय-विवृतिसहितं पश्यतु (Show full commentary view [M])">
+              सटीकम्
+            </button>
+          </div>
+        </div>
+
+        <div class="mula-stava-list">
+          ${verses.length === 0 ? `
+            <p class="mula-empty">No verses available for this text.</p>
+          ` : verses.map(v => {
+            const slokaFormatted = UI.formatDevanagari(v.sloka);
+            const lines = slokaFormatted.split('\n');
+            const isHighlighted = showActive && v.order === activeVerseOrder;
+            return `
+              <div class="mula-verse-block translatable-text ${isHighlighted ? 'active-source-text' : ''}"
+                   id="mula-verse-${v.order}"
+                   data-verse-order="${v.order}"
+                   data-trans-section="sloka"
+                   tabindex="0"
+                   title="Click for English translation">
+                <div class="mula-verse-lines">
+                  ${lines.map(l => `<div class="sloka-line sanskrit">${UI.formatSlokaLineHTML(l)}</div>`).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </article>
+    `;
+  },
+
+  /**
    * Extract plain text of active translation for clipboard copying
    */
-  getTranslationPlainText(verse, section) {
+  getTranslationPlainText(verse, section, paraIndex = 0) {
+    if (section === 'vivriti' && verse && Array.isArray(verse.vivriti_chunks) && verse.vivriti_chunks.length > 0) {
+      const idx = Math.max(0, Math.min(paraIndex || 0, verse.vivriti_chunks.length - 1));
+      return verse.vivriti_chunks[idx].en || '';
+    }
     const trans = verse && verse.translations_en;
-    if (!trans) return '';
-    const val = trans[section];
-    if (!val) return '';
-    if (Array.isArray(val)) return val.join('\n\n');
-    return String(val);
+    if (trans && trans[section]) {
+      const val = trans[section];
+      if (Array.isArray(val)) {
+        const idx = Math.max(0, Math.min(paraIndex || 0, val.length - 1));
+        return val[idx] || '';
+      }
+      return String(val);
+    }
+    if (section === 'sloka' && verse && verse.translation_en) {
+      return String(verse.translation_en);
+    }
+    return '';
   },
 
   /**
@@ -563,24 +604,27 @@ const UI = {
     ];
 
     const currentMeta = sectionMeta.find(m => m.key === section) || sectionMeta[0];
+    let headingLabel = currentMeta.label;
     let bodyHTML = '';
 
     if (section === 'vivriti') {
-      const vivList = Array.isArray(trans.vivriti)
-        ? trans.vivriti
-        : (trans.vivriti ? [trans.vivriti] : []);
+      const vivList = (Array.isArray(verse.vivriti_chunks) && verse.vivriti_chunks.length > 0)
+        ? verse.vivriti_chunks.map(c => c.en)
+        : (Array.isArray(trans.vivriti)
+          ? trans.vivriti
+          : (trans.vivriti ? [trans.vivriti] : []));
 
       if (vivList.length === 0) {
         bodyHTML = '<p class="translation-empty">English translation is not available for this commentary yet.</p>';
       } else {
-        bodyHTML = vivList.map((para, idx) => `
-          <div class="translation-para ${idx === paraIndex ? 'active-trans-para' : ''}" data-trans-para-index="${idx}">
-            ${UI.formatTranslationHTML(para)}
-          </div>
-        `).join('');
+        const safeIndex = Math.max(0, Math.min(paraIndex, vivList.length - 1));
+        if (vivList.length > 1) {
+          headingLabel = `${currentMeta.label} · ${safeIndex + 1} / ${vivList.length}`;
+        }
+        bodyHTML = `<div class="translation-prose">${UI.formatTranslationHTML(vivList[safeIndex])}</div>`;
       }
     } else {
-      const text = trans[section];
+      const text = trans[section] || (section === 'sloka' ? verse.translation_en : '');
       if (!text) {
         bodyHTML = '<p class="translation-empty">English translation is not available for this section yet.</p>';
       } else {
@@ -606,7 +650,7 @@ const UI = {
 
       <div class="translation-panel-body" id="translation-panel-body">
         <div class="translation-section-heading">
-          <span>${currentMeta.label}</span>
+          <span>${headingLabel}</span>
           <span class="sanskrit-sub">(${currentMeta.sa})</span>
         </div>
         ${bodyHTML}
