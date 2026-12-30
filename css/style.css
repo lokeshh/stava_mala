@@ -684,6 +684,7 @@ h1, h2, h3, h4, h5 {
   margin: 0 -0.8rem 0.65rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  scroll-margin-top: 76px;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -718,10 +719,6 @@ h1, h2, h3, h4, h5 {
   padding: 1rem 0;
 }
 
-.translation-backdrop {
-  display: none;
-}
-
 @media (max-width: 960px) {
   .main-content.translation-open {
     max-width: 980px;
@@ -729,27 +726,20 @@ h1, h2, h3, h4, h5 {
 
   .main-content.translation-open .workspace-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
   }
 
   .translation-panel {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(92vw, 440px);
-    max-height: 100vh;
-    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-    z-index: 220;
-    box-shadow: var(--shadow-lg);
+    position: static;
+    top: auto;
+    width: 100%;
+    max-height: none;
+    border-radius: var(--radius-lg);
+    scroll-margin-top: 76px;
   }
 
-  .translation-backdrop.open {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.48);
-    backdrop-filter: blur(2px);
-    z-index: 210;
+  .translation-panel-body {
+    overflow-y: visible;
   }
 }
 
