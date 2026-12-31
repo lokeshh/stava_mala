@@ -44,9 +44,9 @@ window.TRIKA_REGISTRY = {
       "author": "पुष्पदन्त",
       "author_en": "Puṣpadanta",
       "verses_count": 43,
-      "status": "coming_soon",
-      "badge": "शीघ्रम् आगमिष्यति",
-      "dataFile": "data/texts/shiva_mahimna.js",
+      "status": "ready",
+      "badge": "पूर्ण (४३ श्लोकाः)",
+      "dataFile": "data/texts/shiva_mahimna.json",
       "description": "भगवान शिव के असीम माहात्म्य का विश्वविख्यात स्तोत्र।"
     }
   ]
