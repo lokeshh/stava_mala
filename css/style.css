@@ -620,6 +620,28 @@ h1, h2, h3, h4, h5 {
   flex-shrink: 0;
 }
 
+.trans-lang-toggle-btn {
+  background: var(--bg-card);
+  color: var(--text-accent);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-sm);
+  height: 30px;
+  padding: 0 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.trans-lang-toggle-btn:hover {
+  background: var(--border-accent);
+  color: #fff;
+}
+
 .translation-panel-body {
   padding: 1.15rem 1.35rem 1.4rem;
   overflow-y: auto;
@@ -656,6 +678,20 @@ h1, h2, h3, h4, h5 {
   overflow-wrap: break-word;
   word-break: break-word;
   padding-right: 0.25rem;
+}
+
+.translation-prose-hi {
+  font-family: var(--font-sanskrit);
+  font-size: calc(var(--translation-font-size) * 1.12);
+  line-height: 1.85;
+}
+
+.translation-prose-hi .trans-paren {
+  color: var(--text-muted);
+}
+
+.translation-prose-hi .trans-sa {
+  font-size: 1em;
 }
 
 .translation-para {

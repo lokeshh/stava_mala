@@ -24,6 +24,7 @@ class AppState {
     this.fontScale = parseFloat(localStorage.getItem('trika_font_scale') || '1.0');
     this.collapsedSections = JSON.parse(localStorage.getItem('trika_collapsed_sections') || '{}');
     this.mulaOnly = localStorage.getItem('trika_mula_only') === 'true';
+    this.translationLang = localStorage.getItem('trika_trans_lang') === 'hi' ? 'hi' : 'en';
     this.activeTranslation = null;
 
     this.init();
@@ -77,6 +78,7 @@ class AppState {
     localStorage.setItem(`trika_bookmarks_${this.currentTextId}`, JSON.stringify(Array.from(this.bookmarks)));
     localStorage.setItem('trika_collapsed_sections', JSON.stringify(this.collapsedSections));
     localStorage.setItem('trika_mula_only', this.mulaOnly.toString());
+    localStorage.setItem('trika_trans_lang', this.translationLang);
   }
 
   applyTheme(theme) {
@@ -340,6 +342,12 @@ class AppState {
     this.renderTranslationPanel();
   }
 
+  toggleTranslationLang() {
+    this.translationLang = this.translationLang === 'hi' ? 'en' : 'hi';
+    this.savePreferences();
+    this.renderTranslationPanel();
+  }
+
   closeTranslation() {
     this.activeTranslation = null;
     this.updateSourceHighlights();
@@ -389,7 +397,7 @@ class AppState {
 
     mainEl.classList.add('translation-open');
     panelEl.setAttribute('aria-hidden', 'false');
-    panelEl.innerHTML = UI.renderTranslationPanel(verse, this.activeTranslation);
+    panelEl.innerHTML = UI.renderTranslationPanel(verse, this.activeTranslation, this.translationLang);
     if (backdropEl) backdropEl.classList.add('open');
 
     const panelBody = panelEl.querySelector('#translation-panel-body');
@@ -549,15 +557,19 @@ class AppState {
           this.closeTranslation();
           return;
         }
+        if (e.target.closest('#btn-toggle-trans-lang')) {
+          this.toggleTranslationLang();
+          return;
+        }
         if (e.target.closest('#btn-copy-translation')) {
           const verse = this.textManager.getVerse(this.currentVerseOrder);
           const sec = this.activeTranslation ? this.activeTranslation.section : 'sloka';
           const paraIdx = this.activeTranslation ? (this.activeTranslation.paraIndex || 0) : 0;
-          const text = UI.getTranslationPlainText(verse, sec, paraIdx);
+          const text = UI.getTranslationPlainText(verse, sec, paraIdx, this.translationLang);
           if (text) {
-            UI.copyToClipboard(text, 'English translation copied');
+            UI.copyToClipboard(text, this.translationLang === 'hi' ? 'हिन्दी अनुवाद कॉपी किया गया' : 'English translation copied');
           } else {
-            UI.showToast('No translation available to copy');
+            UI.showToast(this.translationLang === 'hi' ? 'कॉपी करने हेतु अनुवाद उपलब्ध नहीं है' : 'No translation available to copy');
           }
           return;
         }

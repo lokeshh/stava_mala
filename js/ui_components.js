@@ -565,12 +565,14 @@ const UI = {
   /**
    * Extract plain text of active translation for clipboard copying
    */
-  getTranslationPlainText(verse, section, paraIndex = 0) {
+  getTranslationPlainText(verse, section, paraIndex = 0, lang = 'en') {
+    const isHi = lang === 'hi';
     if (section === 'vivriti' && verse && Array.isArray(verse.vivriti_chunks) && verse.vivriti_chunks.length > 0) {
       const idx = Math.max(0, Math.min(paraIndex || 0, verse.vivriti_chunks.length - 1));
-      return verse.vivriti_chunks[idx].en || '';
+      const ch = verse.vivriti_chunks[idx];
+      return (isHi ? (ch.hi || ch.en) : ch.en) || '';
     }
-    const trans = verse && verse.translations_en;
+    const trans = verse && (isHi ? verse.translations_hi : verse.translations_en);
     if (trans && trans[section]) {
       const val = trans[section];
       if (Array.isArray(val)) {
@@ -579,21 +581,23 @@ const UI = {
       }
       return String(val);
     }
-    if (section === 'sloka' && verse && verse.translation_en) {
-      return String(verse.translation_en);
+    if (section === 'sloka' && verse) {
+      if (isHi && verse.translation_hi) return String(verse.translation_hi);
+      if (!isHi && verse.translation_en) return String(verse.translation_en);
     }
     return '';
   },
 
   /**
-   * Render Right-Hand English Translation Panel
+   * Render Translation Popup/Panel in English or Hindi
    */
-  renderTranslationPanel(verse, activeTranslation) {
+  renderTranslationPanel(verse, activeTranslation, lang = 'en') {
     if (!verse || !activeTranslation) return '';
 
+    const isHi = lang === 'hi';
     const section = activeTranslation.section || 'sloka';
     const paraIndex = activeTranslation.paraIndex || 0;
-    const trans = verse.translations_en || {};
+    const trans = (isHi ? verse.translations_hi : verse.translations_en) || {};
 
     const sectionMeta = [
       { key: 'sloka', label: 'Śloka', sa: 'मूलश्लोकः', available: Boolean(verse.sloka) },
@@ -604,42 +608,50 @@ const UI = {
     ];
 
     const currentMeta = sectionMeta.find(m => m.key === section) || sectionMeta[0];
-    let headingLabel = currentMeta.label;
+    let headingHTML = isHi
+      ? `<span class="sanskrit-sub">${currentMeta.sa}</span>`
+      : `<span>${currentMeta.label}</span><span class="sanskrit-sub">(${currentMeta.sa})</span>`;
     let bodyHTML = '';
+    const proseClass = isHi ? 'translation-prose translation-prose-hi sanskrit' : 'translation-prose';
 
     if (section === 'vivriti') {
       const vivList = (Array.isArray(verse.vivriti_chunks) && verse.vivriti_chunks.length > 0)
-        ? verse.vivriti_chunks.map(c => c.en)
+        ? verse.vivriti_chunks.map(c => (isHi ? c.hi : c.en))
         : (Array.isArray(trans.vivriti)
           ? trans.vivriti
           : (trans.vivriti ? [trans.vivriti] : []));
 
-      if (vivList.length === 0) {
-        bodyHTML = '<p class="translation-empty">English translation is not available for this commentary yet.</p>';
+      if (vivList.length === 0 || !vivList[Math.max(0, Math.min(paraIndex, vivList.length - 1))]) {
+        bodyHTML = `<p class="translation-empty">${isHi ? 'इस अंश का हिन्दी अनुवाद अभी उपलब्ध नहीं है।' : 'English translation is not available for this commentary yet.'}</p>`;
       } else {
         const safeIndex = Math.max(0, Math.min(paraIndex, vivList.length - 1));
         if (vivList.length > 1) {
-          headingLabel = `${currentMeta.label} · ${safeIndex + 1} / ${vivList.length}`;
+          headingHTML = isHi
+            ? `<span class="sanskrit-sub">${currentMeta.sa} · ${UI.toDevanagariDigits(safeIndex + 1)} / ${UI.toDevanagariDigits(vivList.length)}</span>`
+            : `<span>${currentMeta.label} · ${safeIndex + 1} / ${vivList.length}</span><span class="sanskrit-sub">(${currentMeta.sa})</span>`;
         }
-        bodyHTML = `<div class="translation-prose">${UI.formatTranslationHTML(vivList[safeIndex])}</div>`;
+        bodyHTML = `<div class="${proseClass}">${isHi ? UI.addSoftHyphens(UI.formatTranslationHTML(vivList[safeIndex])) : UI.formatTranslationHTML(vivList[safeIndex])}</div>`;
       }
     } else {
-      const text = trans[section] || (section === 'sloka' ? verse.translation_en : '');
+      const text = trans[section] || (section === 'sloka' ? (isHi ? verse.translation_hi : verse.translation_en) : '');
       if (!text) {
-        bodyHTML = '<p class="translation-empty">English translation is not available for this section yet.</p>';
+        bodyHTML = `<p class="translation-empty">${isHi ? 'इस अंश का हिन्दी अनुवाद अभी उपलब्ध नहीं है।' : 'English translation is not available for this section yet.'}</p>`;
       } else {
-        bodyHTML = `<div class="translation-prose">${UI.formatTranslationHTML(text)}</div>`;
+        bodyHTML = `<div class="${proseClass}">${isHi ? UI.addSoftHyphens(UI.formatTranslationHTML(text)) : UI.formatTranslationHTML(text)}</div>`;
       }
     }
 
     return `
       <div class="translation-panel-header">
         <div class="translation-panel-title-wrap">
-          <span class="translation-panel-title">English Translation</span>
+          <span class="translation-panel-title ${isHi ? 'sanskrit' : ''}">${isHi ? 'हिन्दी अनुवाद' : 'English Translation'}</span>
           <span class="translation-verse-badge sanskrit">श्लोक ${UI.escapeHTML(verse.number)}</span>
         </div>
         <div class="translation-panel-actions">
-          <button class="icon-btn" id="btn-copy-translation" title="Copy English Translation" aria-label="Copy Translation" style="width:30px; height:30px; font-size:0.82rem;">
+          <button class="trans-lang-toggle-btn ${isHi ? '' : 'sanskrit'}" id="btn-toggle-trans-lang" title="${isHi ? 'Switch to English' : 'हिन्दी अनुवाद में बदलें'}" aria-label="${isHi ? 'Switch translation to English' : 'Switch translation to Hindi'}">
+            ${isHi ? 'EN' : 'हिन्दी'}
+          </button>
+          <button class="icon-btn" id="btn-copy-translation" title="${isHi ? 'अनुवाद कॉपी करें' : 'Copy English Translation'}" aria-label="Copy Translation" style="width:30px; height:30px; font-size:0.82rem;">
             ⎘
           </button>
           <button class="icon-btn" id="btn-close-translation" title="Close Translation Panel [Esc]" aria-label="Close Translation Panel" style="width:30px; height:30px; font-size:0.85rem;">
@@ -650,8 +662,7 @@ const UI = {
 
       <div class="translation-panel-body" id="translation-panel-body">
         <div class="translation-section-heading">
-          <span>${headingLabel}</span>
-          <span class="sanskrit-sub">(${currentMeta.sa})</span>
+          ${headingHTML}
         </div>
         ${bodyHTML}
       </div>
