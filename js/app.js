@@ -342,10 +342,16 @@ class AppState {
     this.renderTranslationPanel();
   }
 
-  toggleTranslationLang() {
-    this.translationLang = this.translationLang === 'hi' ? 'en' : 'hi';
+  setTranslationLang(lang) {
+    const next = lang === 'hi' ? 'hi' : 'en';
+    if (this.translationLang === next) return;
+    this.translationLang = next;
     this.savePreferences();
     this.renderTranslationPanel();
+  }
+
+  toggleTranslationLang() {
+    this.setTranslationLang(this.translationLang === 'hi' ? 'en' : 'hi');
   }
 
   closeTranslation() {
@@ -557,8 +563,9 @@ class AppState {
           this.closeTranslation();
           return;
         }
-        if (e.target.closest('#btn-toggle-trans-lang')) {
-          this.toggleTranslationLang();
+        const langBtn = e.target.closest('[data-trans-lang]');
+        if (langBtn) {
+          this.setTranslationLang(langBtn.dataset.transLang);
           return;
         }
         if (e.target.closest('#btn-copy-translation')) {

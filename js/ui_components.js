@@ -644,13 +644,14 @@ const UI = {
     return `
       <div class="translation-panel-header">
         <div class="translation-panel-title-wrap">
-          <span class="translation-panel-title ${isHi ? 'sanskrit' : ''}">${isHi ? 'हिन्दी अनुवाद' : 'English Translation'}</span>
+          <span class="translation-panel-title ${isHi ? 'sanskrit' : ''}">${isHi ? 'अनुवाद' : 'Translation'}</span>
           <span class="translation-verse-badge sanskrit">श्लोक ${UI.escapeHTML(verse.number)}</span>
         </div>
         <div class="translation-panel-actions">
-          <button class="trans-lang-toggle-btn ${isHi ? '' : 'sanskrit'}" id="btn-toggle-trans-lang" title="${isHi ? 'Switch to English' : 'हिन्दी अनुवाद में बदलें'}" aria-label="${isHi ? 'Switch translation to English' : 'Switch translation to Hindi'}">
-            ${isHi ? 'EN' : 'हिन्दी'}
-          </button>
+          <div class="trans-lang-toggle" role="group" aria-label="Translation language">
+            <button class="trans-lang-option ${!isHi ? 'active' : ''}" type="button" data-trans-lang="en" aria-pressed="${!isHi}" title="Show English translation">EN</button>
+            <button class="trans-lang-option sanskrit ${isHi ? 'active' : ''}" type="button" data-trans-lang="hi" aria-pressed="${isHi}" title="हिन्दी अनुवाद दिखाएँ">हिन्दी</button>
+          </div>
           <button class="icon-btn" id="btn-copy-translation" title="${isHi ? 'अनुवाद कॉपी करें' : 'Copy English Translation'}" aria-label="Copy Translation" style="width:30px; height:30px; font-size:0.82rem;">
             ⎘
           </button>
